@@ -1,4 +1,5 @@
 import * as AppleAuthentication from "expo-apple-authentication";
+import { TurboModuleRegistry } from "react-native";
 
 export async function getSocialProfile(provider) {
   if (provider === "apple") {
@@ -13,6 +14,9 @@ export async function getSocialProfile(provider) {
   const webClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
   if (!webClientId) throw new Error("Google sign-in isn't set up yet.");
   // Loaded lazily: the native module is missing in Expo Go.
+  if (!TurboModuleRegistry.get("RNGoogleSignin")) {
+  throw new Error("Google sign-in needs the installed app, not Expo Go.");
+}
   const { GoogleSignin } = require("@react-native-google-signin/google-signin");
   GoogleSignin.configure({ webClientId });
   await GoogleSignin.hasPlayServices();

@@ -35,7 +35,10 @@
           "imageWidth": 200
         }
       ],
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      "expo-font",
+      "expo-status-bar",
+      "expo-video"
     ],
     "extra": {
       "eas": {
