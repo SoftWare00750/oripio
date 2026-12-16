@@ -5,16 +5,19 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
+    "icon": "./assets/images/oripio1.png",
     "backgroundColor": "#D62400",
     "assetBundlePatterns": [
       "**/*"
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.oripio.app"
+      "bundleIdentifier": "com.oripio.app",
+      "icon": "./assets/images/oripio1.png"
     },
     "android": {
       "adaptiveIcon": {
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundColor": "#D62400"
       },
       "package": "com.oripio.app"
