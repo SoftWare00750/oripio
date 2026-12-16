@@ -1,0 +1,655 @@
+diff --git a/app.json b/app.json
+index 7a89a17..a6d7a26 100644
+--- a/app.json
++++ b/app.json
+@@ -13,7 +13,8 @@
+     "ios": {
+       "supportsTablet": true,
+       "bundleIdentifier": "com.oripio.app",
+-      "icon": "./assets/images/oripio1.png"
++      "icon": "./assets/images/oripio1.png",
++      "usesAppleSignIn": true
+     },
+     "android": {
+       "adaptiveIcon": {
+@@ -33,7 +34,8 @@
+           "image": "./assets/oripio1.png",
+           "imageWidth": 200
+         }
+-      ]
++      ],
++      "expo-apple-authentication"
+     ],
+     "extra": {
+       "eas": {
+diff --git a/package-lock.json b/package-lock.json
+index 728f124..18e7d37 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -11,12 +11,14 @@
+         "@expo-google-fonts/aclonica": "^0.2.3",
+         "@expo/vector-icons": "^15.0.2",
+         "@react-native-async-storage/async-storage": "2.2.0",
++        "@react-native-google-signin/google-signin": "^17.0.0",
+         "@react-navigation/bottom-tabs": "^6.5.20",
+         "@react-navigation/native": "^6.1.17",
+         "@react-navigation/native-stack": "^6.9.26",
+         "axios": "^1.7.2",
+         "babel-preset-expo": "^57.0.7",
+         "expo": "^57.0.13",
++        "expo-apple-authentication": "~57.0.1",
+         "expo-font": "~57.0.1",
+         "expo-linear-gradient": "~57.0.1",
+         "expo-splash-screen": "^57.0.6",
+@@ -1549,6 +1551,25 @@
+         "react-native": "^0.0.0-0 || >=0.65 <1.0"
+       }
+     },
++    "node_modules/@react-native-google-signin/google-signin": {
++      "version": "17.0.0",
++      "resolved": "https://registry.npmjs.org/@react-native-google-signin/google-signin/-/google-signin-17.0.0.tgz",
++      "integrity": "sha512-FAnq5tkoq01np7jCzGjBYK1QPS61hJxjLJHJyJjQN3gaTwAZiGll18Xn3nygITMsZ/WoJ0jmskuHSG/oknUskQ==",
++      "license": "MIT",
++      "funding": {
++        "url": "https://universal-sign-in.com"
++      },
++      "peerDependencies": {
++        "expo": ">=52.0.40",
++        "react": "*",
++        "react-native": "*"
++      },
++      "peerDependenciesMeta": {
++        "expo": {
++          "optional": true
++        }
++      }
++    },
+     "node_modules/@react-native/assets-registry": {
+       "version": "0.86.2",
+       "resolved": "https://registry.npmjs.org/@react-native/assets-registry/-/assets-registry-0.86.2.tgz",
+@@ -3132,6 +3153,17 @@
+         }
+       }
+     },
++    "node_modules/expo-apple-authentication": {
++      "version": "57.0.2",
++      "resolved": "https://registry.npmjs.org/expo-apple-authentication/-/expo-apple-authentication-57.0.2.tgz",
++      "integrity": "sha512-00KnlyRceRKski+ljZz8q8JhJZ4D3ZScU+Y0RqS6ElJ8GaCWfd7Qh5tMr47yIU/dKDrOnkzkFUM+6vyHS5HI7Q==",
++      "license": "MIT",
++      "peerDependencies": {
++        "expo": "*",
++        "react": "*",
++        "react-native": "*"
++      }
++    },
+     "node_modules/expo-font": {
+       "version": "57.0.1",
+       "resolved": "https://registry.npmjs.org/expo-font/-/expo-font-57.0.1.tgz",
+@@ -4432,9 +4464,6 @@
+       "cpu": [
+         "arm64"
+       ],
+-      "libc": [
+-        "glibc"
+-      ],
+       "license": "MPL-2.0",
+       "optional": true,
+       "os": [
+@@ -4455,9 +4484,6 @@
+       "cpu": [
+         "arm64"
+       ],
+-      "libc": [
+-        "musl"
+-      ],
+       "license": "MPL-2.0",
+       "optional": true,
+       "os": [
+@@ -4478,9 +4504,6 @@
+       "cpu": [
+         "x64"
+       ],
+-      "libc": [
+-        "glibc"
+-      ],
+       "license": "MPL-2.0",
+       "optional": true,
+       "os": [
+@@ -4501,9 +4524,6 @@
+       "cpu": [
+         "x64"
+       ],
+-      "libc": [
+-        "musl"
+-      ],
+       "license": "MPL-2.0",
+       "optional": true,
+       "os": [
+diff --git a/package.json b/package.json
+index f92ca51..6a3c8da 100644
+--- a/package.json
++++ b/package.json
+@@ -12,12 +12,14 @@
+     "@expo-google-fonts/aclonica": "^0.2.3",
+     "@expo/vector-icons": "^15.0.2",
+     "@react-native-async-storage/async-storage": "2.2.0",
++    "@react-native-google-signin/google-signin": "^17.0.0",
+     "@react-navigation/bottom-tabs": "^6.5.20",
+     "@react-navigation/native": "^6.1.17",
+     "@react-navigation/native-stack": "^6.9.26",
+     "axios": "^1.7.2",
+     "babel-preset-expo": "^57.0.7",
+     "expo": "^57.0.13",
++    "expo-apple-authentication": "~57.0.1",
+     "expo-font": "~57.0.1",
+     "expo-linear-gradient": "~57.0.1",
+     "expo-splash-screen": "^57.0.6",
+diff --git a/src/api/auth.js b/src/api/auth.js
+index 1ec5a92..d0d3a05 100644
+--- a/src/api/auth.js
++++ b/src/api/auth.js
+@@ -27,6 +27,7 @@ export async function signup({ name, email, password }) {
+   if (!name || !email || !password) {
+     throw new Error("Please fill in all fields.");
+   }
++  if (!/^\S+@\S+\.\S+$/.test(email.trim())) throw new Error("Enter a valid email address.");
+   const users = await readJSON(USERS_KEY, {});
+   const key = email.trim().toLowerCase();
+   if (users[key]) {
+@@ -60,24 +61,17 @@ export async function login({ email, password }) {
+   return createSession(user);
+ }
+ 
+-export async function socialLogin(provider) {
+-  await delay(200);
+-  const label = provider === "google" ? "Google" : "Facebook";
+-  const key = `${provider}-user@oripio.app`;
++// profile is verified by the Google/Apple SDK before it reaches here.
++export async function socialLogin({ provider, sub, email, name }) {
+   const users = await readJSON(USERS_KEY, {});
+-  let record = users[key];
+-  if (!record) {
+-    record = {
+-      id: uid(provider),
+-      name: `${label} User`,
+-      email: key,
+-      address: DEFAULT_ADDRESS,
+-      provider,
+-    };
+-    users[key] = record;
+-    await writeJSON(USERS_KEY, users);
+-  }
+-  const { password: _pw, ...user } = record;
++  const key = `${provider}:${sub}`;
++  // Apple sends name and email only on the first sign in, so keep them.
++  const user = users[key] || {
++    id: key, provider, email: email || null,
++    name: name || "Foodie", address: DEFAULT_ADDRESS,
++  };
++  users[key] = user;
++  await writeJSON(USERS_KEY, users);
+   return createSession(user);
+ }
+ 
+diff --git a/src/api/social.js b/src/api/social.js
+new file mode 100644
+index 0000000..ba8025f
+--- /dev/null
++++ b/src/api/social.js
+@@ -0,0 +1,23 @@
++import * as AppleAuthentication from "expo-apple-authentication";
++
++export async function getSocialProfile(provider) {
++  if (provider === "apple") {
++    const c = await AppleAuthentication.signInAsync({
++      requestedScopes: [
++        AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
++        AppleAuthentication.AppleAuthenticationScope.EMAIL,
++      ],
++    });
++    return { provider, sub: c.user, email: c.email, name: c.fullName?.givenName };
++  }
++  const webClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
++  if (!webClientId) throw new Error("Google sign-in isn't set up yet.");
++  // Loaded lazily: the native module is missing in Expo Go.
++  const { GoogleSignin } = require("@react-native-google-signin/google-signin");
++  GoogleSignin.configure({ webClientId });
++  await GoogleSignin.hasPlayServices();
++  const res = await GoogleSignin.signIn();
++  if (res.type !== "success") return null;
++  const u = res.data.user;
++  return { provider, sub: u.id, email: u.email, name: u.name };
++}
+diff --git a/src/components/CategoryIcon.js b/src/components/CategoryIcon.js
+index d20a32c..185cf11 100644
+--- a/src/components/CategoryIcon.js
++++ b/src/components/CategoryIcon.js
+@@ -8,6 +8,11 @@ const ICONS = {
+   dessert: "cupcake",
+   steak: "food-steak",
+   pizza: "pizza",
++  appetizer: "food-drumstick",
++  nigerian: "rice",
++  pasta: "pasta",
++  salad: "leaf",
++  breakfast: "coffee",
+ };
+ 
+ export default function CategoryIcon({ category, active, onPress }) {
+diff --git a/src/components/SocialButton.js b/src/components/SocialButton.js
+index 4c72984..97dab64 100644
+--- a/src/components/SocialButton.js
++++ b/src/components/SocialButton.js
+@@ -3,18 +3,18 @@ import { StyleSheet, Text, TouchableOpacity } from "react-native";
+ import { colors } from "../theme/colors";
+ import { radius, spacing } from "../theme/typography";
+ import GoogleIcon from "./icons/GoogleIcon";
+-import FacebookIcon from "./icons/FacebookIcon";
++import { Ionicons } from "@expo/vector-icons";
+ 
+ // Shared "Continue/Sign up with Google|Facebook" button used on both the
+ // Login and Signup screens. `provider` picks the icon + label; `onPress`
+ // is left to the caller so each screen can wire up its own auth flow.
+ export default function SocialButton({ provider, onPress, style }) {
+   const isGoogle = provider === "google";
+-  const label = isGoogle ? "Google" : "Facebook";
++  const label = isGoogle ? "Google" : "Apple";
+ 
+   return (
+     <TouchableOpacity activeOpacity={0.85} onPress={onPress} style={[styles.base, style]}>
+-      {isGoogle ? <GoogleIcon size={20} /> : <FacebookIcon size={20} />}
++      {isGoogle ? <GoogleIcon size={20} /> : <Ionicons name="logo-apple" size={20} color={colors.text} />}
+       <Text style={styles.text}>{label}</Text>
+     </TouchableOpacity>
+   );
+diff --git a/src/context/AuthContext.js b/src/context/AuthContext.js
+index b2293ad..09bb2ca 100644
+--- a/src/context/AuthContext.js
++++ b/src/context/AuthContext.js
+@@ -1,3 +1,4 @@
++import { getSocialProfile } from "../api/social";
+ import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+ import AsyncStorage from "@react-native-async-storage/async-storage";
+ import { TOKEN_KEY } from "../api/client";
+@@ -63,7 +64,9 @@ export function AuthProvider({ children }) {
+ 
+   const socialLogin = useCallback(
+     async (provider) => {
+-      const data = await authApi.socialLogin(provider);
++      const profile = await getSocialProfile(provider);
++      if (!profile) return null;
++      const data = await authApi.socialLogin(profile);
+       await persistSession(data);
+       return data.user;
+     },
+diff --git a/src/data/mockData.js b/src/data/mockData.js
+index 05e20f8..d2c4b98 100644
+--- a/src/data/mockData.js
++++ b/src/data/mockData.js
+@@ -37,6 +37,9 @@ export const IMAGES = {
+   steakPlated: pexels(769289),
+   seafoodGrilled: pexels(29617469),
+   seafoodSashimi: pexels(2871757),
++  pasta: pexels(1279330),
++  salad: pexels(1640777),
++  pancakes: pexels(376464),
+   hotDog: pexels(4113456),
+ };
+ 
+@@ -49,6 +52,11 @@ export const categories = [
+   { id: "dessert", name: "Dessert" },
+   { id: "steak", name: "Steak" },
+   { id: "pizza", name: "Pizza" },
++  { id: "appetizer", name: "Starters" },
++  { id: "nigerian", name: "Nigerian" },
++  { id: "pasta", name: "Pasta" },
++  { id: "salad", name: "Salads" },
++  { id: "breakfast", name: "Breakfast" },
+ ];
+ 
+ export const restaurants = [
+@@ -370,6 +378,26 @@ export const menuItems = [
+   },
+ ];
+ 
++const EXTRA = `nigerian|chickenBurger2|Jollof Rice & Chicken,6;Fried Rice & Turkey,7;Pounded Yam & Egusi,8;Amala & Ewedu,6;Beef Suya,5;Pepper Soup,5.5
++pasta|pasta|Spaghetti Bolognese,8;Chicken Alfredo,9;Seafood Linguine,11;Penne Arrabbiata,7
++salad|salad|Caesar Salad,6;Greek Salad,6;Avocado Chicken Bowl,8
++breakfast|pancakes|Buttermilk Pancakes,5;Berry Pancake Stack,6;Honey Banana Pancakes,5.5
++pizza|pizzaCloseup|BBQ Chicken Pizza,9.5;Veggie Pizza,8
++appetizer|friedChicken|Spicy Wings,5;Chicken Tenders,5`;
++EXTRA.split("\n").forEach((line, c) => {
++  const [category, photo, list] = line.split("|");
++  list.split(";").forEach((entry, i) => {
++    const [name, price] = entry.split(",");
++    const r = restaurants[(c + i) % restaurants.length];
++    menuItems.push({
++      id: `${category}-x${i}`, name, category, price: Number(price),
++      restaurantId: r.id, restaurantName: r.name, rating: 4.7,
++      reviews: 30 + i * 7, deliveryTime: "25 Min",
++      ingredients: `${name}, freshly made to order.`, image: IMAGES[photo],
++    });
++  });
++});
++
+ export function getMenuItemById(id) {
+   return menuItems.find((m) => m.id === id) || null;
+ }
+diff --git a/src/navigation/MainTabNavigator.js b/src/navigation/MainTabNavigator.js
+index e38d412..c4b09e2 100644
+--- a/src/navigation/MainTabNavigator.js
++++ b/src/navigation/MainTabNavigator.js
+@@ -1,3 +1,4 @@
++import { useSafeAreaInsets } from "react-native-safe-area-context";
+ import React from "react";
+ import { StyleSheet, Text, View } from "react-native";
+ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+@@ -43,6 +44,7 @@ function TabIcon({ route, focused, color }) {
+ }
+ 
+ export default function MainTabNavigator() {
++  const insets = useSafeAreaInsets();
+   return (
+     <Tab.Navigator
+       screenOptions={({ route }) => ({
+@@ -50,7 +52,8 @@ export default function MainTabNavigator() {
+         tabBarShowLabel: false,
+         tabBarActiveTintColor: colors.primary,
+         tabBarInactiveTintColor: colors.textMuted,
+-        tabBarStyle: styles.tabBar,
++        tabBarStyle: [styles.tabBar, { bottom: insets.bottom + 12 }],
++        tabBarHideOnKeyboard: true,
+         tabBarItemStyle: styles.tabBarItem,
+         tabBarIcon: ({ focused, color }) => (
+           <TabIcon route={route} focused={focused} color={color} />
+diff --git a/src/navigation/RootNavigator.js b/src/navigation/RootNavigator.js
+index 745a3fc..0a41e87 100644
+--- a/src/navigation/RootNavigator.js
++++ b/src/navigation/RootNavigator.js
+@@ -1,3 +1,4 @@
++import { useSafeAreaInsets } from "react-native-safe-area-context";
+ import React from "react";
+ import { ActivityIndicator, View } from "react-native";
+ import { createNativeStackNavigator } from "@react-navigation/native-stack";
+@@ -30,9 +31,10 @@ function AuthStack({ initialRouteName }) {
+ }
+ 
+ function AppStack() {
++  const { bottom } = useSafeAreaInsets();
+   return (
+-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+-      <Stack.Screen name="MainTabs" component={MainTabNavigator} />
++    <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { paddingBottom: bottom } }}>
++      <Stack.Screen name="MainTabs" component={MainTabNavigator} options={{ contentStyle: { paddingBottom: 0 } }} />
+       <Stack.Screen name="Category" component={CategoryScreen} />
+       <Stack.Screen name="Restaurant" component={RestaurantScreen} />
+       <Stack.Screen name="ProductDetail" component={ProductDetailScreen} />
+@@ -41,7 +43,7 @@ function AppStack() {
+       <Stack.Screen
+         name="OrderConfirmation"
+         component={OrderConfirmationScreen}
+-        options={{ gestureEnabled: false }}
++        options={{ gestureEnabled: false, contentStyle: { paddingBottom: 0 } }}
+       />
+       <Stack.Screen name="OrdersHistory" component={OrdersHistoryScreen} />
+     </Stack.Navigator>
+diff --git a/src/screens/CartScreen.js b/src/screens/CartScreen.js
+index 0037b94..d350c16 100644
+--- a/src/screens/CartScreen.js
++++ b/src/screens/CartScreen.js
+@@ -1,3 +1,4 @@
++import { useSafeAreaInsets } from "react-native-safe-area-context";
+ import React, { useState } from "react";
+ import {
+   FlatList,
+@@ -18,6 +19,7 @@ import ScreenHeader from "../components/ScreenHeader";
+ import Button from "../components/Button";
+ 
+ export default function CartScreen({ navigation }) {
++  const insets = useSafeAreaInsets();
+   const { cart, updateItem, removeItem } = useCart();
+   const { isAuthenticated } = useAuth();
+   const [promo, setPromo] = useState("");
+@@ -87,7 +89,7 @@ export default function CartScreen({ navigation }) {
+       />
+ 
+       {cart.items.length > 0 && (
+-        <View style={styles.footer}>
++        <View style={[styles.footer, { bottom: 96 + insets.bottom }]}>
+           <View style={styles.promoRow}>
+             <TextInput
+               placeholder="Promo Code"
+diff --git a/src/screens/CheckoutScreen.js b/src/screens/CheckoutScreen.js
+index a9f9fad..17425d2 100644
+--- a/src/screens/CheckoutScreen.js
++++ b/src/screens/CheckoutScreen.js
+@@ -1,3 +1,5 @@
++import { useAuth } from "../context/AuthContext";
++import { cardError } from "../utils/card";
+ import { Ionicons } from "@expo/vector-icons";
+ import { useState } from "react";
+ import {
+@@ -26,12 +28,14 @@ const METHODS = [
+ ];
+ 
+ export default function CheckoutScreen({ navigation }) {
++  const { user } = useAuth();
++  const [number, setNumber] = useState("");
+   const { cart, refresh } = useCart();
+   const [method, setMethod] = useState("card");
+   const [holderName, setHolderName] = useState("");
+   const [expiry, setExpiry] = useState("");
+   const [cvc, setCvc] = useState("");
+-  const [address, setAddress] = useState("Ikeja, Lagos");
++  const [address, setAddress] = useState(user?.address || "");
+   const [agree, setAgree] = useState(false);
+   const [placing, setPlacing] = useState(false);
+   const [error, setError] = useState("");
+@@ -39,7 +43,7 @@ export default function CheckoutScreen({ navigation }) {
+   const canSubmit =
+     agree &&
+     address.trim().length > 0 &&
+-    (method !== "card" || (holderName && expiry && cvc));
++    (method !== "card" || (holderName && number && expiry && cvc));
+ 
+   const onPlaceOrder = async () => {
+     setError("");
+@@ -47,6 +51,8 @@ export default function CheckoutScreen({ navigation }) {
+       setError("Please fill in the required fields and accept the terms.");
+       return;
+     }
++    const bad = method === "card" && cardError(number, expiry, cvc);
++    if (bad) return setError(bad);
+     setPlacing(true);
+     try {
+       const order = await placeOrder({ deliveryAddress: address, paymentMethod: method });
+@@ -97,12 +103,17 @@ export default function CheckoutScreen({ navigation }) {
+                 placeholder="Name on card"
+                 style={styles.input}
+               />
++              <Text style={styles.label}>Card Number</Text>
++              <TextInput value={number} style={styles.input} keyboardType="number-pad" maxLength={23}
++                placeholder="1234 5678 9012 3456"
++                onChangeText={(t) => setNumber(t.replace(/\D/g, "").replace(/(.{4})(?=.)/g, "$1 "))} />
+               <View style={styles.rowInputs}>
+                 <View style={{ flex: 1, marginRight: spacing.sm }}>
+                   <Text style={styles.label}>MM/YY</Text>
+                   <TextInput
+                     value={expiry}
+-                    onChangeText={setExpiry}
++                    maxLength={5}
++                    onChangeText={(t) => setExpiry(t.replace(/\D/g, "").replace(/^(\d\d)(?=\d)/, "$1/"))}
+                     placeholder="MM/YY"
+                     style={styles.input}
+                     keyboardType="number-pad"
+@@ -112,6 +123,7 @@ export default function CheckoutScreen({ navigation }) {
+                   <Text style={styles.label}>CVC</Text>
+                   <TextInput
+                     value={cvc}
++                    maxLength={4}
+                     onChangeText={setCvc}
+                     placeholder="CVC"
+                     style={styles.input}
+diff --git a/src/screens/FavoritesScreen.js b/src/screens/FavoritesScreen.js
+index 513f670..9a98e56 100644
+--- a/src/screens/FavoritesScreen.js
++++ b/src/screens/FavoritesScreen.js
+@@ -51,7 +51,7 @@ const styles = StyleSheet.create({
+     paddingTop: spacing.sm,
+     paddingBottom: spacing.md,
+   },
+-  grid: { paddingHorizontal: spacing.lg, paddingBottom: 110, flexGrow: 1 },
++  grid: { paddingHorizontal: spacing.lg, paddingBottom: 140, flexGrow: 1 },
+   emptyWrap: { alignItems: "center", justifyContent: "center", paddingTop: spacing.xxl, width: "100%" },
+   emptyText: {
+     color: colors.textMuted,
+diff --git a/src/screens/HomeScreen.js b/src/screens/HomeScreen.js
+index 918a2c9..d1cfd54 100644
+--- a/src/screens/HomeScreen.js
++++ b/src/screens/HomeScreen.js
+@@ -89,7 +89,7 @@ export default function HomeScreen({ navigation }) {
+           resizeMode="cover"
+         >
+           <View style={styles.headerTop}>
+-            <TouchableOpacity style={styles.roundIcon}>
++            <TouchableOpacity style={styles.roundIcon} onPress={() => navigation.navigate("Profile")}>
+               <Feather name="menu" size={18} color={colors.white} />
+             </TouchableOpacity>
+             <View style={styles.locationWrap}>
+@@ -101,7 +101,7 @@ export default function HomeScreen({ navigation }) {
+                 </Text>
+               </View>
+             </View>
+-            <TouchableOpacity style={styles.roundIcon}>
++            <TouchableOpacity style={styles.roundIcon} onPress={() => navigation.navigate("OrdersHistory")}>
+               <Ionicons name="notifications-outline" size={18} color={colors.white} />
+             </TouchableOpacity>
+           </View>
+@@ -183,7 +183,7 @@ export default function HomeScreen({ navigation }) {
+ 
+ const styles = StyleSheet.create({
+   safe: { flex: 1, backgroundColor: colors.background },
+-  scroll: { paddingBottom: 110 },
++  scroll: { paddingBottom: 140 },
+   headerCard: {
+     borderRadius: radius.lg,
+     margin: spacing.lg,
+@@ -232,7 +232,6 @@ const styles = StyleSheet.create({
+   categoriesRow: { marginTop: spacing.sm },
+   categoriesRowContent: {
+     flexGrow: 1,
+-    justifyContent: "center",
+     alignItems: "center",
+     gap: spacing.lg,
+     paddingHorizontal: spacing.lg,
+diff --git a/src/screens/LoginScreen.js b/src/screens/LoginScreen.js
+index 9d98a90..f190e96 100644
+--- a/src/screens/LoginScreen.js
++++ b/src/screens/LoginScreen.js
+@@ -51,7 +51,7 @@ export default function LoginScreen({ navigation }) {
+     try {
+       await login({ email, password });
+     } catch (err) {
+-      setError(err.message);
++      if (err.code !== "ERR_REQUEST_CANCELED") setError(err.message);
+     } finally {
+       setLoading(false);
+     }
+@@ -63,7 +63,7 @@ export default function LoginScreen({ navigation }) {
+     try {
+       await socialLogin(provider);
+     } catch (err) {
+-      setError(err.message);
++      if (err.code !== "ERR_REQUEST_CANCELED") setError(err.message);
+     } finally {
+       setSocialLoading(null);
+     }
+@@ -118,11 +118,13 @@ export default function LoginScreen({ navigation }) {
+               onPress={() => onSocialLogin("google")}
+               style={socialLoading === "google" && styles.socialDisabled}
+             />
+-            <SocialButton
+-              provider="facebook"
+-              onPress={() => onSocialLogin("facebook")}
+-              style={socialLoading === "facebook" && styles.socialDisabled}
++            {Platform.OS === "ios" && (
++<SocialButton
++              provider="apple"
++              onPress={() => onSocialLogin("apple")}
++              style={socialLoading === "apple" && styles.socialDisabled}
+             />
++)}
+           </View>
+ 
+           <TouchableOpacity
+diff --git a/src/screens/SearchScreen.js b/src/screens/SearchScreen.js
+index e28c2f6..ff68ea3 100644
+--- a/src/screens/SearchScreen.js
++++ b/src/screens/SearchScreen.js
+@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
+     height: 46,
+   },
+   input: { flex: 1, marginLeft: 8, fontSize: 14, color: colors.text },
+-  grid: { paddingHorizontal: spacing.lg, paddingBottom: 110 },
++  grid: { paddingHorizontal: spacing.lg, paddingBottom: 140 },
+   sectionTitle: { fontSize: 15, fontWeight: "800", color: colors.text, marginBottom: spacing.sm },
+   empty: { textAlign: "center", color: colors.textMuted, marginTop: spacing.xl },
+   hint: { alignItems: "center", marginTop: spacing.xxl },
+diff --git a/src/screens/SignupScreen.js b/src/screens/SignupScreen.js
+index 5cdbbd2..66c1107 100644
+--- a/src/screens/SignupScreen.js
++++ b/src/screens/SignupScreen.js
+@@ -56,7 +56,7 @@ export default function SignupScreen({ navigation }) {
+     try {
+       await signup({ name, email, password });
+     } catch (err) {
+-      setError(err.message);
++      if (err.code !== "ERR_REQUEST_CANCELED") setError(err.message);
+     } finally {
+       setLoading(false);
+     }
+@@ -68,7 +68,7 @@ export default function SignupScreen({ navigation }) {
+     try {
+       await socialLogin(provider);
+     } catch (err) {
+-      setError(err.message);
++      if (err.code !== "ERR_REQUEST_CANCELED") setError(err.message);
+     } finally {
+       setSocialLoading(null);
+     }
+@@ -131,11 +131,13 @@ export default function SignupScreen({ navigation }) {
+               onPress={() => onSocialSignup("google")}
+               style={socialLoading === "google" && styles.socialDisabled}
+             />
+-            <SocialButton
+-              provider="facebook"
+-              onPress={() => onSocialSignup("facebook")}
+-              style={socialLoading === "facebook" && styles.socialDisabled}
++            {Platform.OS === "ios" && (
++<SocialButton
++              provider="apple"
++              onPress={() => onSocialSignup("apple")}
++              style={socialLoading === "apple" && styles.socialDisabled}
+             />
++)}
+           </View>
+ 
+           <TouchableOpacity
+diff --git a/src/utils/card.js b/src/utils/card.js
+new file mode 100644
+index 0000000..9f6919b
+--- /dev/null
++++ b/src/utils/card.js
+@@ -0,0 +1,12 @@
++export function cardError(number, expiry, cvc) {
++  const d = number.replace(/\s/g, "");
++  const sum = [...d].reverse().reduce((s, c, i) => {
++    const n = Number(c) * (i % 2 ? 2 : 1);
++    return s + (n > 9 ? n - 9 : n);
++  }, 0);
++  if (d.length < 13 || sum % 10) return "Check the card number.";
++  const [m, y] = expiry.split("/").map(Number);
++  if (!(m >= 1 && m <= 12) || new Date(2000 + y, m) <= new Date()) return "Check the expiry date.";
++  if (!/^\d{3,4}$/.test(cvc)) return "Check the CVC.";
++  return null;
++}
