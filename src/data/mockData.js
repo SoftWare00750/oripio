@@ -37,6 +37,9 @@ export const IMAGES = {
   steakPlated: pexels(769289),
   seafoodGrilled: pexels(29617469),
   seafoodSashimi: pexels(2871757),
+  pasta: pexels(1279330),
+  salad: pexels(1640777),
+  pancakes: pexels(376464),
   hotDog: pexels(4113456),
 };
 
@@ -49,6 +52,11 @@ export const categories = [
   { id: "dessert", name: "Dessert" },
   { id: "steak", name: "Steak" },
   { id: "pizza", name: "Pizza" },
+  { id: "appetizer", name: "Starters" },
+  { id: "nigerian", name: "Nigerian" },
+  { id: "pasta", name: "Pasta" },
+  { id: "salad", name: "Salads" },
+  { id: "breakfast", name: "Breakfast" },
 ];
 
 export const restaurants = [
@@ -369,6 +377,26 @@ export const menuItems = [
     image: IMAGES.chickenBurger2,
   },
 ];
+
+const EXTRA = `nigerian|chickenBurger2|Jollof Rice & Chicken,6;Fried Rice & Turkey,7;Pounded Yam & Egusi,8;Amala & Ewedu,6;Beef Suya,5;Pepper Soup,5.5
+pasta|pasta|Spaghetti Bolognese,8;Chicken Alfredo,9;Seafood Linguine,11;Penne Arrabbiata,7
+salad|salad|Caesar Salad,6;Greek Salad,6;Avocado Chicken Bowl,8
+breakfast|pancakes|Buttermilk Pancakes,5;Berry Pancake Stack,6;Honey Banana Pancakes,5.5
+pizza|pizzaCloseup|BBQ Chicken Pizza,9.5;Veggie Pizza,8
+appetizer|friedChicken|Spicy Wings,5;Chicken Tenders,5`;
+EXTRA.split("\n").forEach((line, c) => {
+  const [category, photo, list] = line.split("|");
+  list.split(";").forEach((entry, i) => {
+    const [name, price] = entry.split(",");
+    const r = restaurants[(c + i) % restaurants.length];
+    menuItems.push({
+      id: `${category}-x${i}`, name, category, price: Number(price),
+      restaurantId: r.id, restaurantName: r.name, rating: 4.7,
+      reviews: 30 + i * 7, deliveryTime: "25 Min",
+      ingredients: `${name}, freshly made to order.`, image: IMAGES[photo],
+    });
+  });
+});
 
 export function getMenuItemById(id) {
   return menuItems.find((m) => m.id === id) || null;

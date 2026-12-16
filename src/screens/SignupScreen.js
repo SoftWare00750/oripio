@@ -56,7 +56,7 @@ export default function SignupScreen({ navigation }) {
     try {
       await signup({ name, email, password });
     } catch (err) {
-      setError(err.message);
+      if (err.code !== "ERR_REQUEST_CANCELED") setError(err.message);
     } finally {
       setLoading(false);
     }
@@ -68,7 +68,7 @@ export default function SignupScreen({ navigation }) {
     try {
       await socialLogin(provider);
     } catch (err) {
-      setError(err.message);
+      if (err.code !== "ERR_REQUEST_CANCELED") setError(err.message);
     } finally {
       setSocialLoading(null);
     }
@@ -131,11 +131,13 @@ export default function SignupScreen({ navigation }) {
               onPress={() => onSocialSignup("google")}
               style={socialLoading === "google" && styles.socialDisabled}
             />
-            <SocialButton
-              provider="facebook"
-              onPress={() => onSocialSignup("facebook")}
-              style={socialLoading === "facebook" && styles.socialDisabled}
+            {Platform.OS === "ios" && (
+<SocialButton
+              provider="apple"
+              onPress={() => onSocialSignup("apple")}
+              style={socialLoading === "apple" && styles.socialDisabled}
             />
+)}
           </View>
 
           <TouchableOpacity

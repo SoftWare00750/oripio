@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import React from "react";
 import { ActivityIndicator, View } from "react-native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
@@ -30,9 +31,10 @@ function AuthStack({ initialRouteName }) {
 }
 
 function AppStack() {
+  const { bottom } = useSafeAreaInsets();
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="MainTabs" component={MainTabNavigator} />
+    <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { paddingBottom: bottom } }}>
+      <Stack.Screen name="MainTabs" component={MainTabNavigator} options={{ contentStyle: { paddingBottom: 0 } }} />
       <Stack.Screen name="Category" component={CategoryScreen} />
       <Stack.Screen name="Restaurant" component={RestaurantScreen} />
       <Stack.Screen name="ProductDetail" component={ProductDetailScreen} />
@@ -41,7 +43,7 @@ function AppStack() {
       <Stack.Screen
         name="OrderConfirmation"
         component={OrderConfirmationScreen}
-        options={{ gestureEnabled: false }}
+        options={{ gestureEnabled: false, contentStyle: { paddingBottom: 0 } }}
       />
       <Stack.Screen name="OrdersHistory" component={OrdersHistoryScreen} />
     </Stack.Navigator>

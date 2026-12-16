@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import React, { useState } from "react";
 import {
   FlatList,
@@ -18,6 +19,7 @@ import ScreenHeader from "../components/ScreenHeader";
 import Button from "../components/Button";
 
 export default function CartScreen({ navigation }) {
+  const insets = useSafeAreaInsets();
   const { cart, updateItem, removeItem } = useCart();
   const { isAuthenticated } = useAuth();
   const [promo, setPromo] = useState("");
@@ -87,7 +89,7 @@ export default function CartScreen({ navigation }) {
       />
 
       {cart.items.length > 0 && (
-        <View style={styles.footer}>
+        <View style={[styles.footer, { bottom: 96 + insets.bottom }]}>
           <View style={styles.promoRow}>
             <TextInput
               placeholder="Promo Code"

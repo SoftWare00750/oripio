@@ -27,6 +27,7 @@ export async function signup({ name, email, password }) {
   if (!name || !email || !password) {
     throw new Error("Please fill in all fields.");
   }
+  if (!/^\S+@\S+\.\S+$/.test(email.trim())) throw new Error("Enter a valid email address.");
   const users = await readJSON(USERS_KEY, {});
   const key = email.trim().toLowerCase();
   if (users[key]) {
@@ -60,24 +61,17 @@ export async function login({ email, password }) {
   return createSession(user);
 }
 
-export async function socialLogin(provider) {
-  await delay(200);
-  const label = provider === "google" ? "Google" : "Facebook";
-  const key = `${provider}-user@oripio.app`;
+// profile is verified by the Google/Apple SDK before it reaches here.
+export async function socialLogin({ provider, sub, email, name }) {
   const users = await readJSON(USERS_KEY, {});
-  let record = users[key];
-  if (!record) {
-    record = {
-      id: uid(provider),
-      name: `${label} User`,
-      email: key,
-      address: DEFAULT_ADDRESS,
-      provider,
-    };
-    users[key] = record;
-    await writeJSON(USERS_KEY, users);
-  }
-  const { password: _pw, ...user } = record;
+  const key = `${provider}:${sub}`;
+  // Apple sends name and email only on the first sign in, so keep them.
+  const user = users[key] || {
+    id: key, provider, email: email || null,
+    name: name || "Foodie", address: DEFAULT_ADDRESS,
+  };
+  users[key] = user;
+  await writeJSON(USERS_KEY, users);
   return createSession(user);
 }
 

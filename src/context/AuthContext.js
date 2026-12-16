@@ -1,3 +1,4 @@
+import { getSocialProfile } from "../api/social";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { TOKEN_KEY } from "../api/client";
@@ -63,7 +64,9 @@ export function AuthProvider({ children }) {
 
   const socialLogin = useCallback(
     async (provider) => {
-      const data = await authApi.socialLogin(provider);
+      const profile = await getSocialProfile(provider);
+      if (!profile) return null;
+      const data = await authApi.socialLogin(profile);
       await persistSession(data);
       return data.user;
     },

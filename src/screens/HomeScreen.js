@@ -89,7 +89,7 @@ export default function HomeScreen({ navigation }) {
           resizeMode="cover"
         >
           <View style={styles.headerTop}>
-            <TouchableOpacity style={styles.roundIcon}>
+            <TouchableOpacity style={styles.roundIcon} onPress={() => navigation.navigate("Profile")}>
               <Feather name="menu" size={18} color={colors.white} />
             </TouchableOpacity>
             <View style={styles.locationWrap}>
@@ -101,7 +101,7 @@ export default function HomeScreen({ navigation }) {
                 </Text>
               </View>
             </View>
-            <TouchableOpacity style={styles.roundIcon}>
+            <TouchableOpacity style={styles.roundIcon} onPress={() => navigation.navigate("OrdersHistory")}>
               <Ionicons name="notifications-outline" size={18} color={colors.white} />
             </TouchableOpacity>
           </View>
@@ -183,7 +183,7 @@ export default function HomeScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  scroll: { paddingBottom: 110 },
+  scroll: { paddingBottom: 140 },
   headerCard: {
     borderRadius: radius.lg,
     margin: spacing.lg,
@@ -232,7 +232,6 @@ const styles = StyleSheet.create({
   categoriesRow: { marginTop: spacing.sm },
   categoriesRowContent: {
     flexGrow: 1,
-    justifyContent: "center",
     alignItems: "center",
     gap: spacing.lg,
     paddingHorizontal: spacing.lg,

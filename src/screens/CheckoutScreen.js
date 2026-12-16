@@ -1,3 +1,5 @@
+import { useAuth } from "../context/AuthContext";
+import { cardError } from "../utils/card";
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import {
@@ -26,12 +28,14 @@ const METHODS = [
 ];
 
 export default function CheckoutScreen({ navigation }) {
+  const { user } = useAuth();
+  const [number, setNumber] = useState("");
   const { cart, refresh } = useCart();
   const [method, setMethod] = useState("card");
   const [holderName, setHolderName] = useState("");
   const [expiry, setExpiry] = useState("");
   const [cvc, setCvc] = useState("");
-  const [address, setAddress] = useState("Ikeja, Lagos");
+  const [address, setAddress] = useState(user?.address || "");
   const [agree, setAgree] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState("");
@@ -39,7 +43,7 @@ export default function CheckoutScreen({ navigation }) {
   const canSubmit =
     agree &&
     address.trim().length > 0 &&
-    (method !== "card" || (holderName && expiry && cvc));
+    (method !== "card" || (holderName && number && expiry && cvc));
 
   const onPlaceOrder = async () => {
     setError("");
@@ -47,6 +51,8 @@ export default function CheckoutScreen({ navigation }) {
       setError("Please fill in the required fields and accept the terms.");
       return;
     }
+    const bad = method === "card" && cardError(number, expiry, cvc);
+    if (bad) return setError(bad);
     setPlacing(true);
     try {
       const order = await placeOrder({ deliveryAddress: address, paymentMethod: method });
@@ -97,12 +103,17 @@ export default function CheckoutScreen({ navigation }) {
                 placeholder="Name on card"
                 style={styles.input}
               />
+              <Text style={styles.label}>Card Number</Text>
+              <TextInput value={number} style={styles.input} keyboardType="number-pad" maxLength={23}
+                placeholder="1234 5678 9012 3456"
+                onChangeText={(t) => setNumber(t.replace(/\D/g, "").replace(/(.{4})(?=.)/g, "$1 "))} />
               <View style={styles.rowInputs}>
                 <View style={{ flex: 1, marginRight: spacing.sm }}>
                   <Text style={styles.label}>MM/YY</Text>
                   <TextInput
                     value={expiry}
-                    onChangeText={setExpiry}
+                    maxLength={5}
+                    onChangeText={(t) => setExpiry(t.replace(/\D/g, "").replace(/^(\d\d)(?=\d)/, "$1/"))}
                     placeholder="MM/YY"
                     style={styles.input}
                     keyboardType="number-pad"
@@ -112,6 +123,7 @@ export default function CheckoutScreen({ navigation }) {
                   <Text style={styles.label}>CVC</Text>
                   <TextInput
                     value={cvc}
+                    maxLength={4}
                     onChangeText={setCvc}
                     placeholder="CVC"
                     style={styles.input}

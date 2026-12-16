@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
@@ -43,6 +44,7 @@ function TabIcon({ route, focused, color }) {
 }
 
 export default function MainTabNavigator() {
+  const insets = useSafeAreaInsets();
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -50,7 +52,8 @@ export default function MainTabNavigator() {
         tabBarShowLabel: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarStyle: styles.tabBar,
+        tabBarStyle: [styles.tabBar, { bottom: insets.bottom + 12 }],
+        tabBarHideOnKeyboard: true,
         tabBarItemStyle: styles.tabBarItem,
         tabBarIcon: ({ focused, color }) => (
           <TabIcon route={route} focused={focused} color={color} />

@@ -13,7 +13,8 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.oripio.app",
-      "icon": "./assets/images/oripio1.png"
+      "icon": "./assets/images/oripio1.png",
+      "usesAppleSignIn": true
     },
     "android": {
       "adaptiveIcon": {
@@ -33,7 +34,8 @@
           "image": "./assets/oripio1.png",
           "imageWidth": 200
         }
-      ]
+      ],
+      "expo-apple-authentication"
     ],
     "extra": {
       "eas": {

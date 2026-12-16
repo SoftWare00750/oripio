@@ -8,6 +8,11 @@ const ICONS = {
   dessert: "cupcake",
   steak: "food-steak",
   pizza: "pizza",
+  appetizer: "food-drumstick",
+  nigerian: "rice",
+  pasta: "pasta",
+  salad: "leaf",
+  breakfast: "coffee",
 };
 
 export default function CategoryIcon({ category, active, onPress }) {

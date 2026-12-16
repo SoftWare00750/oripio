@@ -3,18 +3,18 @@ import { StyleSheet, Text, TouchableOpacity } from "react-native";
 import { colors } from "../theme/colors";
 import { radius, spacing } from "../theme/typography";
 import GoogleIcon from "./icons/GoogleIcon";
-import FacebookIcon from "./icons/FacebookIcon";
+import { Ionicons } from "@expo/vector-icons";
 
 // Shared "Continue/Sign up with Google|Facebook" button used on both the
 // Login and Signup screens. `provider` picks the icon + label; `onPress`
 // is left to the caller so each screen can wire up its own auth flow.
 export default function SocialButton({ provider, onPress, style }) {
   const isGoogle = provider === "google";
-  const label = isGoogle ? "Google" : "Facebook";
+  const label = isGoogle ? "Google" : "Apple";
 
   return (
     <TouchableOpacity activeOpacity={0.85} onPress={onPress} style={[styles.base, style]}>
-      {isGoogle ? <GoogleIcon size={20} /> : <FacebookIcon size={20} />}
+      {isGoogle ? <GoogleIcon size={20} /> : <Ionicons name="logo-apple" size={20} color={colors.text} />}
       <Text style={styles.text}>{label}</Text>
     </TouchableOpacity>
   );
