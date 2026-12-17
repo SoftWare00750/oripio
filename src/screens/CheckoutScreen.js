@@ -1,3 +1,4 @@
+import { naira } from "../utils/money";
 import { useAuth } from "../context/AuthContext";
 import { cardError } from "../utils/card";
 import { Ionicons } from "@expo/vector-icons";
@@ -168,7 +169,7 @@ export default function CheckoutScreen({ navigation }) {
               <Text style={styles.totalLabel}>Total Amount</Text>
               <Text style={styles.totalSub}>See price details</Text>
             </View>
-            <Text style={styles.totalValue}>${cart.total.toFixed(2)}</Text>
+            <Text style={styles.totalValue}>{naira(cart.total)}</Text>
           </View>
 
           <Button

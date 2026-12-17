@@ -1,3 +1,4 @@
+import { naira } from "../utils/money";
 import { Share } from "react-native";
 import { useFavorites } from "../context/FavoritesContext";
 import { Ionicons } from "@expo/vector-icons";
@@ -132,7 +133,7 @@ export default function RestaurantScreen({ route, navigation }) {
                 Delivery Time: {restaurant.deliveryTime}
               </Text>
               <Text style={styles.deliveryText}>
-                Charge: {restaurant.charge}$ · Min. Order: {restaurant.minOrder}$
+                Charge: {naira(restaurant.charge)} · Min. Order: {naira(restaurant.minOrder)}
               </Text>
             </View>
 

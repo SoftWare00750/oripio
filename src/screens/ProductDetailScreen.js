@@ -1,3 +1,4 @@
+import { naira } from "../utils/money";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -93,7 +94,7 @@ export default function ProductDetailScreen({ route, navigation }) {
           </View>
 
           <View style={styles.priceRow}>
-            <Text style={styles.price}>$ {item.price.toFixed(2)}</Text>
+            <Text style={styles.price}>{naira(item.price)}</Text>
             <View style={styles.stepper}>
               <TouchableOpacity
                 style={styles.stepBtn}
@@ -125,7 +126,7 @@ export default function ProductDetailScreen({ route, navigation }) {
                     <Text numberOfLines={1} style={styles.relatedName}>
                       {r.name}
                     </Text>
-                    <Text style={styles.relatedPrice}>{r.price.toFixed(2)}$</Text>
+                    <Text style={styles.relatedPrice}>{naira(r.price)}</Text>
                   </TouchableOpacity>
                 ))}
               </ScrollView>
@@ -136,7 +137,7 @@ export default function ProductDetailScreen({ route, navigation }) {
 
       <View style={styles.footer}>
         <Button
-          title={`Add To Cart · $${(item.price * quantity).toFixed(2)}`}
+          title={`Add To Cart · ${naira((item.price * quantity))}`}
           variant="dark"
           loading={adding}
           onPress={onAddToCart}

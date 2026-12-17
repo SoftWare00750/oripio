@@ -1,3 +1,4 @@
+import { naira } from "../utils/money";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import React, { useState } from "react";
 import {
@@ -59,7 +60,7 @@ export default function CartScreen({ navigation }) {
             <Image source={{ uri: item.image }} style={styles.image} />
             <View style={{ flex: 1, marginLeft: spacing.md }}>
               <Text style={styles.name}>{item.name}</Text>
-              <Text style={styles.price}>${item.price.toFixed(2)}</Text>
+              <Text style={styles.price}>{naira(item.price)}</Text>
             </View>
             <View style={styles.stepper}>
               <TouchableOpacity
@@ -127,7 +128,7 @@ function BillRow({ label, value, bold }) {
     <View style={styles.billRow}>
       <Text style={[styles.billLabel, bold && styles.billLabelBold]}>{label}</Text>
       <Text style={[styles.billValue, bold && styles.billLabelBold]}>
-        ${value.toFixed(2)}
+        {naira(value)}
       </Text>
     </View>
   );

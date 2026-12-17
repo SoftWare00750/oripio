@@ -1,3 +1,4 @@
+import { naira } from "../utils/money";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -72,13 +73,13 @@ export default function OrdersHistoryScreen({ navigation }) {
                     <Text style={styles.itemName} numberOfLines={1}>
                       {line.name} x{line.quantity}
                     </Text>
-                    <Text style={styles.itemPrice}>${line.subtotal.toFixed(2)}</Text>
+                    <Text style={styles.itemPrice}>{naira(line.subtotal)}</Text>
                   </View>
                 ))}
 
                 <View style={styles.totalRow}>
                   <Text style={styles.totalLabel}>Total (VAT incl.)</Text>
-                  <Text style={styles.totalValue}>${order.total.toFixed(2)}</Text>
+                  <Text style={styles.totalValue}>{naira(order.total)}</Text>
                 </View>
 
                 <View style={styles.actionsRow}>

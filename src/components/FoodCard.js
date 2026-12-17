@@ -1,3 +1,4 @@
+import { naira } from "../utils/money";
 import React from "react";
 import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -29,7 +30,7 @@ export default function FoodCard({ item, onPress, onAdd, style }) {
         <Text numberOfLines={1} style={styles.restaurant}>
           {item.restaurantName}
         </Text>
-        <Text style={styles.price}>{item.price.toFixed(2)}$</Text>
+        <Text style={styles.price}>{naira(item.price)}</Text>
       </View>
     </TouchableOpacity>
   );
