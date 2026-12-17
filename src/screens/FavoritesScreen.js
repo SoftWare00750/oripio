@@ -1,13 +1,12 @@
-import React from "react";
+import { Ionicons } from "@expo/vector-icons";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
+import FoodCard from "../components/FoodCard";
+import RestaurantCard from "../components/RestaurantCard";
+import { useCart } from "../context/CartContext";
+import { useFavorites } from "../context/FavoritesContext";
 import { colors } from "../theme/colors";
 import { spacing } from "../theme/typography";
-import { useFavorites } from "../context/FavoritesContext";
-import { useCart } from "../context/CartContext";
-import RestaurantCard from "../components/RestaurantCard";
-import FoodCard from "../components/FoodCard";
 
 export default function FavoritesScreen({ navigation }) {
   const { favorites } = useFavorites();
@@ -18,11 +17,18 @@ export default function FavoritesScreen({ navigation }) {
       <Text style={styles.title}>Favorites</Text>
       <FlatList
         data={favorites.filter((i) => i.price != null)}
-        ListHeaderComponent={favorites.filter((i) => i.price == null).map((r) => (
-          <View key={r.id} style={{ marginBottom: spacing.md }}>
-            <RestaurantCard restaurant={r} onPress={() => navigation.navigate("Restaurant", { id: r.id })} />
-          </View>
-        ))}
+        ListHeaderComponent={
+  <>
+    {favorites.filter((i) => i.price == null).map((r) => (
+      <View key={r.id} style={{ marginBottom: spacing.md }}>
+        <RestaurantCard
+          restaurant={r}
+          onPress={() => navigation.navigate("Restaurant", { id: r.id })}
+        />
+      </View>
+    ))}
+  </>
+}
         keyExtractor={(i) => i.id}
         numColumns={2}
         contentContainerStyle={styles.grid}
