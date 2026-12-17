@@ -38,7 +38,6 @@ function TabIcon({ route, focused, color }) {
           </View>
         )}
       </View>
-      {focused && <Text style={styles.iconLabel}>{route.name}</Text>}
     </View>
   );
 }
@@ -47,9 +46,13 @@ export default function MainTabNavigator() {
   const insets = useSafeAreaInsets();
   return (
     <Tab.Navigator
+      safeAreaInsets={{ bottom: 0 }}
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarShowLabel: false,
+        tabBarShowLabel: true,
+        tabBarLabelPosition: "below-icon",
+        tabBarAllowFontScaling: false,
+        tabBarLabelStyle: { fontSize: 10, fontWeight: "700" },
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: [styles.tabBar, { bottom: insets.bottom + 12 }],
@@ -78,6 +81,8 @@ const styles = StyleSheet.create({
     right: 16,
     bottom: 20,
     height: 64,
+    paddingTop: 6,
+    paddingBottom: 8,
     borderRadius: 32,
     backgroundColor: colors.white,
     borderTopWidth: 0,
@@ -88,17 +93,9 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
   },
-  tabBarItem: { height: 64, justifyContent: "center" },
-  iconPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: 20,
-  },
+  tabBarItem: {},
+  iconPill: { alignItems: "center" },
   iconPillActive: {},
-  iconLabel: { color: colors.primary, fontSize: 12, fontFamily: fonts.display },
   badge: {
     position: "absolute",
     top: -4,

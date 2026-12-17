@@ -1,6 +1,6 @@
 import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../theme/colors";
 import { radius, spacing } from "../theme/typography";
@@ -9,16 +9,19 @@ import { useAuth } from "../context/AuthContext";
 const MENU = [
   { key: "orders", label: "Order History", icon: "receipt-outline", route: "OrdersHistory" },
   { key: "favorites", label: "Favorites", icon: "heart-outline", route: "Favorites" },
-  { key: "address", label: "Delivery Addresses", icon: "location-outline" },
-  { key: "payment", label: "Payment Methods", icon: "card-outline" },
-  { key: "support", label: "Help & Support", icon: "help-circle-outline" },
+  { key: "address", label: "Delivery Addresses", icon: "location-outline", route: "Address" },
+  { key: "payment", label: "Payment Methods", icon: "card-outline", info: "Choose how to pay at checkout. Card details are not saved." },
+  { key: "support", label: "Help & Support", icon: "help-circle-outline", info: "Track an order from Order History. Payments are in demo mode." },
 ];
 
 export default function ProfileScreen({ navigation }) {
   const { user, isAuthenticated, logout } = useAuth();
 
+  const { bottom } = useSafeAreaInsets();
+
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 120 + bottom }}>
       <View style={styles.header}>
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>
@@ -36,7 +39,7 @@ export default function ProfileScreen({ navigation }) {
           <TouchableOpacity
             key={m.key}
             style={styles.menuRow}
-            onPress={() => m.route && navigation.navigate(m.route)}
+            onPress={() => m.route ? navigation.navigate(m.route) : Alert.alert(m.label, m.info)}
           >
             <View style={styles.menuIcon}>
               <Ionicons name={m.icon} size={18} color={colors.primary} />
@@ -48,11 +51,12 @@ export default function ProfileScreen({ navigation }) {
       </View>
 
       {isAuthenticated && (
-        <TouchableOpacity style={styles.logout} onPress={logout}>
-          <Ionicons name="log-out-outline" size={18} color={colors.primary} />
-          <Text style={styles.logoutText}>Log Out</Text>
+        <TouchableOpacity style={styles.logout} onPress={() => logout(user?.isGuest ? "Signup" : "Login")}>
+          <Ionicons name={user?.isGuest ? "person-add-outline" : "log-out-outline"} size={18} color={colors.primary} />
+          <Text style={styles.logoutText}>{user?.isGuest ? "Sign Up" : "Log Out"}</Text>
         </TouchableOpacity>
       )}
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -97,8 +101,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    marginTop: "auto",
-    marginBottom: 100,
+    marginTop: spacing.xl,
     marginHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     borderRadius: radius.pill,

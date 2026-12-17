@@ -73,12 +73,18 @@ export function AuthProvider({ children }) {
     [persistSession]
   );
 
-  const logout = useCallback(async () => {
+  const logout = useCallback(async (next) => {
     await AsyncStorage.removeItem(TOKEN_KEY);
     setToken(null);
     setUser(null);
-    setSkipOnboarding(true);
+    setSkipOnboarding(typeof next === "string" ? next : "Login");
   }, []);
+
+  const updateAddress = useCallback(async (address) => {
+    const next = { ...user, address };
+    await authApi.saveUser(next);
+    setUser(next);
+  }, [user]);
 
   const value = useMemo(
     () => ({
@@ -92,6 +98,7 @@ export function AuthProvider({ children }) {
       continueAsGuest,
       socialLogin,
       logout,
+      updateAddress,
     }),
     [
       user,
@@ -103,6 +110,7 @@ export function AuthProvider({ children }) {
       continueAsGuest,
       socialLogin,
       logout,
+      updateAddress,
     ]
   );
 

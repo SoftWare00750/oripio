@@ -25,11 +25,12 @@ export default function SearchScreen({ route, navigation }) {
   const [searched, setSearched] = useState(false);
 
   useEffect(() => {
-    if (route.params?.initialQuery) {
+    if (typeof route.params?.initialQuery === "string") {
+      setQuery(route.params.initialQuery);
       runSearch(route.params.initialQuery);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [route.params]);
 
   const runSearch = async (q) => {
     setSearched(true);

@@ -107,3 +107,10 @@ export async function fetchMe() {
   }
   return user;
 }
+export async function saveUser(user) {
+  const session = await readJSON(SESSION_KEY, null);
+  await writeJSON(SESSION_KEY, { ...session, user });
+  const users = await readJSON(USERS_KEY, {});
+  const key = user.provider ? user.id : user.email;
+  if (users[key]) await writeJSON(USERS_KEY, { ...users, [key]: { ...users[key], address: user.address } });
+}

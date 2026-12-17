@@ -1,3 +1,5 @@
+import { Share } from "react-native";
+import { useFavorites } from "../context/FavoritesContext";
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -18,7 +20,6 @@ import { useCart } from "../context/CartContext";
 import { colors } from "../theme/colors";
 import { radius, spacing } from "../theme/typography";
 
-const TABS = ["Popular", "Burger", "Steak", "Pizza", "Appetizer"];
 const headerImage = require("../../assets/images/restaurant/headerimage1.png");
 
 export default function RestaurantScreen({ route, navigation }) {
@@ -36,6 +37,8 @@ export default function RestaurantScreen({ route, navigation }) {
       .finally(() => setLoading(false));
   }, [id]);
 
+  const { isFavorite, toggleFavorite } = useFavorites();
+  const tabs = ["Popular", ...new Set((data?.menu || []).map((m) => m.category[0].toUpperCase() + m.category.slice(1)))];
   const filteredMenu = useMemo(() => {
     if (!data) return [];
     if (activeTab === "Popular") return data.menu;
@@ -80,10 +83,10 @@ export default function RestaurantScreen({ route, navigation }) {
                 <Ionicons name="chevron-back" size={20} color={colors.white} />
               </TouchableOpacity>
               <View style={styles.coverActions}>
-                <TouchableOpacity style={styles.roundIcon}>
-                  <Ionicons name="heart-outline" size={18} color={colors.white} />
+                <TouchableOpacity style={styles.roundIcon} onPress={() => toggleFavorite(restaurant)}>
+                  <Ionicons name={isFavorite(restaurant.id) ? "heart" : "heart-outline"} size={18} color={colors.white} />
                 </TouchableOpacity>
-                <TouchableOpacity style={[styles.roundIcon, { marginLeft: 8 }]}>
+                <TouchableOpacity style={[styles.roundIcon, { marginLeft: 8 }]} onPress={() => Share.share({ message: `Order from ${restaurant.name} on Oripio` })}>
                   <Ionicons name="share-social-outline" size={18} color={colors.white} />
                 </TouchableOpacity>
               </View>
@@ -119,10 +122,6 @@ export default function RestaurantScreen({ route, navigation }) {
                 style={{ flex: 1 }}
                 onPress={() => setFollowing((f) => !f)}
               />
-              <View style={{ width: spacing.sm }} />
-              <TouchableOpacity style={styles.chatBtn}>
-                <Text style={styles.chatText}>Chat</Text>
-              </TouchableOpacity>
             </View>
 
             <View style={styles.deliveryCard}>
@@ -143,7 +142,7 @@ export default function RestaurantScreen({ route, navigation }) {
               style={styles.tabsRow}
               contentContainerStyle={{ paddingHorizontal: spacing.lg }}
             >
-              {TABS.map((tab) => (
+              {tabs.map((tab) => (
                 <TouchableOpacity
                   key={tab}
                   onPress={() => setActiveTab(tab)}

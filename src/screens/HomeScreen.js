@@ -33,16 +33,17 @@ export default function HomeScreen({ navigation }) {
   useFocusEffect(
     useCallback(() => {
       const onBackPress = () => {
-        Alert.alert("Log Out", "Do you want to Log Out?", [
+        const label = user?.isGuest ? "Sign Up" : "Log Out";
+        Alert.alert(label, `Do you want to ${label}?`, [
           { text: "Cancel", style: "cancel" },
-          { text: "Log Out", style: "destructive", onPress: () => logout() },
+          { text: label, onPress: () => logout(user?.isGuest ? "Signup" : "Login") },
         ]);
         return true;
       };
 
       const subscription = BackHandler.addEventListener("hardwareBackPress", onBackPress);
       return () => subscription.remove();
-    }, [logout])
+    }, [logout, user])
   );
 
   const [categories, setCategories] = useState([]);
@@ -92,7 +93,7 @@ export default function HomeScreen({ navigation }) {
             <TouchableOpacity style={styles.roundIcon} onPress={() => navigation.navigate("Profile")}>
               <Feather name="menu" size={18} color={colors.white} />
             </TouchableOpacity>
-            <View style={styles.locationWrap}>
+            <TouchableOpacity style={styles.locationWrap} onPress={() => navigation.navigate("Address")}>
               <Text style={styles.locationLabel}>Delivery location</Text>
               <View style={styles.locationRow}>
                 <Ionicons name="location-sharp" size={14} color={colors.primary} />
@@ -100,7 +101,7 @@ export default function HomeScreen({ navigation }) {
                   {user?.address || "Ikeja, Lagos"}
                 </Text>
               </View>
-            </View>
+            </TouchableOpacity>
             <TouchableOpacity style={styles.roundIcon} onPress={() => navigation.navigate("OrdersHistory")}>
               <Ionicons name="notifications-outline" size={18} color={colors.white} />
             </TouchableOpacity>
@@ -156,7 +157,7 @@ export default function HomeScreen({ navigation }) {
 
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>Popular Restaurant</Text>
-              <TouchableOpacity onPress={() => navigation.navigate("Search", {})}>
+              <TouchableOpacity onPress={() => navigation.navigate("Search", { initialQuery: "" })}>
                 <Text style={styles.seeAll}>See All</Text>
               </TouchableOpacity>
             </View>

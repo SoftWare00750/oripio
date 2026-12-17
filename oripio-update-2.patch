@@ -1,0 +1,608 @@
+cdiff --git a/App.js b/App.js
+index 1f74015..51cdc72 100644
+--- a/App.js
++++ b/App.js
+@@ -58,10 +58,12 @@ export default function App() {
+         <AuthProvider>
+           <FavoritesProvider>
+             <CartProvider>
++              <View style={{ flex: 1, width: "100%", maxWidth: 640, alignSelf: "center" }}>
+               <NavigationContainer>
+                 <StatusBar style="dark" />
+                 <RootNavigator />
+               </NavigationContainer>
++              </View>
+             </CartProvider>
+           </FavoritesProvider>
+         </AuthProvider>
+diff --git a/src/api/auth.js b/src/api/auth.js
+index d0d3a05..53bac8e 100644
+--- a/src/api/auth.js
++++ b/src/api/auth.js
+@@ -106,4 +106,11 @@ export async function fetchMe() {
+     }
+   }
+   return user;
+-}
+\ No newline at end of file
++}
++export async function saveUser(user) {
++  const session = await readJSON(SESSION_KEY, null);
++  await writeJSON(SESSION_KEY, { ...session, user });
++  const users = await readJSON(USERS_KEY, {});
++  const key = user.provider ? user.id : user.email;
++  if (users[key]) await writeJSON(USERS_KEY, { ...users, [key]: { ...users[key], address: user.address } });
++}
+diff --git a/src/components/FoodCard.js b/src/components/FoodCard.js
+index 0f9e600..ad91f5d 100644
+--- a/src/components/FoodCard.js
++++ b/src/components/FoodCard.js
+@@ -1,15 +1,20 @@
+ import React from "react";
+ import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+ import { Ionicons } from "@expo/vector-icons";
++import { useFavorites } from "../context/FavoritesContext";
+ import { colors } from "../theme/colors";
+ import { radius, spacing } from "../theme/typography";
+ import StarRating from "./StarRating";
+ 
+ export default function FoodCard({ item, onPress, onAdd, style }) {
++  const { isFavorite, toggleFavorite } = useFavorites();
+   return (
+     <TouchableOpacity activeOpacity={0.85} onPress={onPress} style={[styles.card, style]}>
+       <View style={styles.imageWrap}>
+         <Image source={{ uri: item.image }} style={styles.image} />
++        <TouchableOpacity style={{ position: "absolute", top: 8, left: 8 }} onPress={() => toggleFavorite(item)} hitSlop={8}>
++          <Ionicons name={isFavorite(item.id) ? "heart" : "heart-outline"} size={18} color={colors.white} />
++        </TouchableOpacity>
+         <TouchableOpacity style={styles.addBtn} onPress={onAdd} hitSlop={8}>
+           <Ionicons name="add" size={16} color={colors.white} />
+         </TouchableOpacity>
+diff --git a/src/components/RestaurantCard.js b/src/components/RestaurantCard.js
+index d22309a..c54ceed 100644
+--- a/src/components/RestaurantCard.js
++++ b/src/components/RestaurantCard.js
+@@ -1,18 +1,20 @@
+ import React from "react";
+ import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+ import { Ionicons } from "@expo/vector-icons";
++import { useFavorites } from "../context/FavoritesContext";
+ import { colors } from "../theme/colors";
+ import { radius, spacing } from "../theme/typography";
+ 
+ export default function RestaurantCard({ restaurant, onPress }) {
++  const { isFavorite, toggleFavorite } = useFavorites();
+   return (
+     <TouchableOpacity activeOpacity={0.85} onPress={onPress} style={styles.card}>
+       <Image source={{ uri: restaurant.cover }} style={styles.image} />
+       <View style={styles.badge}>
+         <Text style={styles.badgeText}>50% Off</Text>
+       </View>
+-      <TouchableOpacity style={styles.heart} hitSlop={8}>
+-        <Ionicons name="heart-outline" size={18} color={colors.white} />
++      <TouchableOpacity style={styles.heart} hitSlop={8} onPress={() => toggleFavorite(restaurant)}>
++        <Ionicons name={isFavorite(restaurant.id) ? "heart" : "heart-outline"} size={18} color={colors.white} />
+       </TouchableOpacity>
+       <View style={styles.footer}>
+         <Text numberOfLines={1} style={styles.name}>
+diff --git a/src/context/AuthContext.js b/src/context/AuthContext.js
+index 09bb2ca..429dff1 100644
+--- a/src/context/AuthContext.js
++++ b/src/context/AuthContext.js
+@@ -73,13 +73,19 @@ export function AuthProvider({ children }) {
+     [persistSession]
+   );
+ 
+-  const logout = useCallback(async () => {
++  const logout = useCallback(async (next) => {
+     await AsyncStorage.removeItem(TOKEN_KEY);
+     setToken(null);
+     setUser(null);
+-    setSkipOnboarding(true);
++    setSkipOnboarding(typeof next === "string" ? next : "Login");
+   }, []);
+ 
++  const updateAddress = useCallback(async (address) => {
++    const next = { ...user, address };
++    await authApi.saveUser(next);
++    setUser(next);
++  }, [user]);
++
+   const value = useMemo(
+     () => ({
+       user,
+@@ -92,6 +98,7 @@ export function AuthProvider({ children }) {
+       continueAsGuest,
+       socialLogin,
+       logout,
++      updateAddress,
+     }),
+     [
+       user,
+@@ -103,6 +110,7 @@ export function AuthProvider({ children }) {
+       continueAsGuest,
+       socialLogin,
+       logout,
++      updateAddress,
+     ]
+   );
+ 
+diff --git a/src/context/FavoritesContext.js b/src/context/FavoritesContext.js
+index 57c5018..c10e12a 100644
+--- a/src/context/FavoritesContext.js
++++ b/src/context/FavoritesContext.js
+@@ -1,3 +1,4 @@
++import { useAuth } from "./AuthContext";
+ import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+ import AsyncStorage from "@react-native-async-storage/async-storage";
+ 
+@@ -5,39 +6,43 @@ const STORAGE_KEY = "oripio_favorites";
+ const FavoritesContext = createContext(null);
+ 
+ export function FavoritesProvider({ children }) {
+-  const [favorites, setFavorites] = useState({}); // { [menuItemId]: item }
+-  const [loaded, setLoaded] = useState(false);
++  const { user } = useAuth();
++  const owner = user ? (user.isGuest ? "guest" : user.id) : null;
++  const [store, setStore] = useState({ owner: null, items: {} });
++  const favorites = store.owner === owner ? store.items : {};
++  const loaded = store.owner === owner;
+ 
+   useEffect(() => {
++    if (!owner) return;
++    let active = true;
+     (async () => {
+-      try {
+-        const raw = await AsyncStorage.getItem(STORAGE_KEY);
+-        if (raw) setFavorites(JSON.parse(raw));
+-      } finally {
+-        setLoaded(true);
++      const read = async (k) => {
++        try { return JSON.parse(await AsyncStorage.getItem(k)) || {}; } catch { return {}; }
++      };
++      const key = `${STORAGE_KEY}_${owner}`;
++      let items = await read(key);
++      if (owner !== "guest") {
++        items = { ...(await read(`${STORAGE_KEY}_guest`)), ...items };
++        await AsyncStorage.setItem(key, JSON.stringify(items));
++        await AsyncStorage.removeItem(`${STORAGE_KEY}_guest`);
+       }
++      if (active) setStore({ owner, items });
+     })();
+-  }, []);
+-
+-  const persist = useCallback(async (next) => {
+-    setFavorites(next);
+-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+-  }, []);
++    return () => { active = false; };
++  }, [owner]);
+ 
+   const isFavorite = useCallback((id) => !!favorites[id], [favorites]);
+ 
+-  const toggleFavorite = useCallback(
+-    (item) => {
+-      const next = { ...favorites };
+-      if (next[item.id]) {
+-        delete next[item.id];
+-      } else {
+-        next[item.id] = item;
+-      }
+-      persist(next);
+-    },
+-    [favorites, persist]
+-  );
++  const toggleFavorite = useCallback((item) => {
++    setStore((prev) => {
++      if (prev.owner !== owner) return prev;
++      const items = { ...prev.items };
++      if (items[item.id]) delete items[item.id];
++      else items[item.id] = item;
++      AsyncStorage.setItem(`${STORAGE_KEY}_${owner}`, JSON.stringify(items)).catch(() => {});
++      return { owner, items };
++    });
++  }, [owner]);
+ 
+   const value = useMemo(
+     () => ({
+diff --git a/src/navigation/MainTabNavigator.js b/src/navigation/MainTabNavigator.js
+index c4b09e2..7bf7b4d 100644
+--- a/src/navigation/MainTabNavigator.js
++++ b/src/navigation/MainTabNavigator.js
+@@ -38,7 +38,6 @@ function TabIcon({ route, focused, color }) {
+           </View>
+         )}
+       </View>
+-      {focused && <Text style={styles.iconLabel}>{route.name}</Text>}
+     </View>
+   );
+ }
+@@ -47,9 +46,13 @@ export default function MainTabNavigator() {
+   const insets = useSafeAreaInsets();
+   return (
+     <Tab.Navigator
++      safeAreaInsets={{ bottom: 0 }}
+       screenOptions={({ route }) => ({
+         headerShown: false,
+-        tabBarShowLabel: false,
++        tabBarShowLabel: true,
++        tabBarLabelPosition: "below-icon",
++        tabBarAllowFontScaling: false,
++        tabBarLabelStyle: { fontSize: 10, fontWeight: "700" },
+         tabBarActiveTintColor: colors.primary,
+         tabBarInactiveTintColor: colors.textMuted,
+         tabBarStyle: [styles.tabBar, { bottom: insets.bottom + 12 }],
+@@ -78,6 +81,8 @@ const styles = StyleSheet.create({
+     right: 16,
+     bottom: 20,
+     height: 64,
++    paddingTop: 6,
++    paddingBottom: 8,
+     borderRadius: 32,
+     backgroundColor: colors.white,
+     borderTopWidth: 0,
+@@ -88,17 +93,9 @@ const styles = StyleSheet.create({
+     shadowRadius: 16,
+     shadowOffset: { width: 0, height: 6 },
+   },
+-  tabBarItem: { height: 64, justifyContent: "center" },
+-  iconPill: {
+-    flexDirection: "row",
+-    alignItems: "center",
+-    gap: 6,
+-    paddingHorizontal: 10,
+-    paddingVertical: 8,
+-    borderRadius: 20,
+-  },
++  tabBarItem: {},
++  iconPill: { alignItems: "center" },
+   iconPillActive: {},
+-  iconLabel: { color: colors.primary, fontSize: 12, fontFamily: fonts.display },
+   badge: {
+     position: "absolute",
+     top: -4,
+diff --git a/src/navigation/RootNavigator.js b/src/navigation/RootNavigator.js
+index 0a41e87..9afda86 100644
+--- a/src/navigation/RootNavigator.js
++++ b/src/navigation/RootNavigator.js
+@@ -18,6 +18,8 @@ import TrackingScreen from "../screens/TrackingScreen";
+ import OrderConfirmationScreen from "../screens/OrderConfirmationScreen";
+ import OrdersHistoryScreen from "../screens/OrdersHistoryScreen";
+ 
++import AddressScreen from "../screens/AddressScreen";
++
+ const Stack = createNativeStackNavigator();
+ 
+ function AuthStack({ initialRouteName }) {
+@@ -35,6 +37,7 @@ function AppStack() {
+   return (
+     <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { paddingBottom: bottom } }}>
+       <Stack.Screen name="MainTabs" component={MainTabNavigator} options={{ contentStyle: { paddingBottom: 0 } }} />
++      <Stack.Screen name="Address" component={AddressScreen} />
+       <Stack.Screen name="Category" component={CategoryScreen} />
+       <Stack.Screen name="Restaurant" component={RestaurantScreen} />
+       <Stack.Screen name="ProductDetail" component={ProductDetailScreen} />
+@@ -64,6 +67,6 @@ export default function RootNavigator() {
+   return isAuthenticated ? (
+     <AppStack />
+   ) : (
+-    <AuthStack initialRouteName={skipOnboarding ? "Login" : "Onboarding"} />
++    <AuthStack initialRouteName={skipOnboarding || "Onboarding"} />
+   );
+ }
+diff --git a/src/screens/AddressScreen.js b/src/screens/AddressScreen.js
+new file mode 100644
+index 0000000..ab08b1b
+--- /dev/null
++++ b/src/screens/AddressScreen.js
+@@ -0,0 +1,23 @@
++import React, { useState } from "react";
++import { TextInput, View } from "react-native";
++import { SafeAreaView } from "react-native-safe-area-context";
++import Button from "../components/Button";
++import ScreenHeader from "../components/ScreenHeader";
++import { useAuth } from "../context/AuthContext";
++import { colors } from "../theme/colors";
++
++export default function AddressScreen({ navigation }) {
++  const { user, updateAddress } = useAuth();
++  const [address, setAddress] = useState(user?.address || "");
++  return (
++    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={["top"]}>
++      <ScreenHeader title="Delivery Address" />
++      <View style={{ padding: 24, gap: 16 }}>
++        <TextInput value={address} onChangeText={setAddress} placeholder="Street, area, city" multiline
++          style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 14 }} />
++        <Button title="Save address" disabled={!address.trim()}
++          onPress={() => updateAddress(address.trim()).then(() => navigation.goBack())} />
++      </View>
++    </SafeAreaView>
++  );
++}
+diff --git a/src/screens/FavoritesScreen.js b/src/screens/FavoritesScreen.js
+index 9a98e56..a291202 100644
+--- a/src/screens/FavoritesScreen.js
++++ b/src/screens/FavoritesScreen.js
+@@ -6,6 +6,7 @@ import { colors } from "../theme/colors";
+ import { spacing } from "../theme/typography";
+ import { useFavorites } from "../context/FavoritesContext";
+ import { useCart } from "../context/CartContext";
++import RestaurantCard from "../components/RestaurantCard";
+ import FoodCard from "../components/FoodCard";
+ 
+ export default function FavoritesScreen({ navigation }) {
+@@ -16,12 +17,17 @@ export default function FavoritesScreen({ navigation }) {
+     <SafeAreaView style={styles.safe} edges={["top"]}>
+       <Text style={styles.title}>Favorites</Text>
+       <FlatList
+-        data={favorites}
++        data={favorites.filter((i) => i.price != null)}
++        ListHeaderComponent={favorites.filter((i) => i.price == null).map((r) => (
++          <View key={r.id} style={{ marginBottom: spacing.md }}>
++            <RestaurantCard restaurant={r} onPress={() => navigation.navigate("Restaurant", { id: r.id })} />
++          </View>
++        ))}
+         keyExtractor={(i) => i.id}
+         numColumns={2}
+         contentContainerStyle={styles.grid}
+         columnWrapperStyle={{ justifyContent: "space-between" }}
+-        ListEmptyComponent={
++        ListEmptyComponent={favorites.length ? null :
+           <View style={styles.emptyWrap}>
+             <Ionicons name="heart-outline" size={44} color={colors.border} />
+             <Text style={styles.emptyText}>
+diff --git a/src/screens/HomeScreen.js b/src/screens/HomeScreen.js
+index d1cfd54..8734e28 100644
+--- a/src/screens/HomeScreen.js
++++ b/src/screens/HomeScreen.js
+@@ -33,16 +33,17 @@ export default function HomeScreen({ navigation }) {
+   useFocusEffect(
+     useCallback(() => {
+       const onBackPress = () => {
+-        Alert.alert("Log Out", "Do you want to Log Out?", [
++        const label = user?.isGuest ? "Sign Up" : "Log Out";
++        Alert.alert(label, `Do you want to ${label}?`, [
+           { text: "Cancel", style: "cancel" },
+-          { text: "Log Out", style: "destructive", onPress: () => logout() },
++          { text: label, onPress: () => logout(user?.isGuest ? "Signup" : "Login") },
+         ]);
+         return true;
+       };
+ 
+       const subscription = BackHandler.addEventListener("hardwareBackPress", onBackPress);
+       return () => subscription.remove();
+-    }, [logout])
++    }, [logout, user])
+   );
+ 
+   const [categories, setCategories] = useState([]);
+@@ -92,7 +93,7 @@ export default function HomeScreen({ navigation }) {
+             <TouchableOpacity style={styles.roundIcon} onPress={() => navigation.navigate("Profile")}>
+               <Feather name="menu" size={18} color={colors.white} />
+             </TouchableOpacity>
+-            <View style={styles.locationWrap}>
++            <TouchableOpacity style={styles.locationWrap} onPress={() => navigation.navigate("Address")}>
+               <Text style={styles.locationLabel}>Delivery location</Text>
+               <View style={styles.locationRow}>
+                 <Ionicons name="location-sharp" size={14} color={colors.primary} />
+@@ -100,7 +101,7 @@ export default function HomeScreen({ navigation }) {
+                   {user?.address || "Ikeja, Lagos"}
+                 </Text>
+               </View>
+-            </View>
++            </TouchableOpacity>
+             <TouchableOpacity style={styles.roundIcon} onPress={() => navigation.navigate("OrdersHistory")}>
+               <Ionicons name="notifications-outline" size={18} color={colors.white} />
+             </TouchableOpacity>
+@@ -156,7 +157,7 @@ export default function HomeScreen({ navigation }) {
+ 
+             <View style={styles.sectionHeader}>
+               <Text style={styles.sectionTitle}>Popular Restaurant</Text>
+-              <TouchableOpacity onPress={() => navigation.navigate("Search", {})}>
++              <TouchableOpacity onPress={() => navigation.navigate("Search", { initialQuery: "" })}>
+                 <Text style={styles.seeAll}>See All</Text>
+               </TouchableOpacity>
+             </View>
+diff --git a/src/screens/OnboardingScreen.js b/src/screens/OnboardingScreen.js
+index 57ba1bf..4d188d8 100644
+--- a/src/screens/OnboardingScreen.js
++++ b/src/screens/OnboardingScreen.js
+@@ -1,13 +1,12 @@
+ import { LinearGradient } from "expo-linear-gradient";
+ import { useCallback, useRef, useState } from "react";
+-import { BackHandler, Dimensions, FlatList, Image, StyleSheet, Text, View } from "react-native";
++import { BackHandler, FlatList, Image, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+ import { SafeAreaView } from "react-native-safe-area-context";
+ import { useFocusEffect } from "@react-navigation/native";
+ import Button from "../components/Button";
+ import { colors } from "../theme/colors";
+ import { fonts, spacing } from "../theme/typography";
+ 
+-const { width } = Dimensions.get("window");
+ 
+ // Slides 1 & 3 use the exact branded artwork supplied for onboarding —
+ // the headline text is already baked into the image, so no separate
+@@ -36,6 +35,7 @@ const SLIDES = [
+ ];
+ 
+ export default function OnboardingScreen({ navigation }) {
++  const width = Math.min(useWindowDimensions().width, 640);
+   const [index, setIndex] = useState(0);
+   const listRef = useRef(null);
+ 
+@@ -90,13 +90,8 @@ export default function OnboardingScreen({ navigation }) {
+ 
+               <Image
+                 source={item.image}
+-                style={[
+-                  styles.image,
+-                  item.baked
+-                    ? { height: undefined, aspectRatio: item.ratio, borderRadius: 0 }
+-                    : null,
+-                ]}
+-                resizeMode={item.baked ? "contain" : "cover"}
++                style={styles.image}
++                resizeMode="contain"
+               />
+ 
+               <View style={styles.actions}>
+@@ -143,7 +138,7 @@ const styles = StyleSheet.create({
+   },
+   image: {
+     width: "100%",
+-    height: 280,
++    flex: 1,
+     borderRadius: 24,
+     marginTop: spacing.xl,
+   },
+diff --git a/src/screens/ProfileScreen.js b/src/screens/ProfileScreen.js
+index db12c29..62d23da 100644
+--- a/src/screens/ProfileScreen.js
++++ b/src/screens/ProfileScreen.js
+@@ -1,6 +1,6 @@
+ import React from "react";
+-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+-import { SafeAreaView } from "react-native-safe-area-context";
++import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
++import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+ import { Ionicons } from "@expo/vector-icons";
+ import { colors } from "../theme/colors";
+ import { radius, spacing } from "../theme/typography";
+@@ -9,16 +9,19 @@ import { useAuth } from "../context/AuthContext";
+ const MENU = [
+   { key: "orders", label: "Order History", icon: "receipt-outline", route: "OrdersHistory" },
+   { key: "favorites", label: "Favorites", icon: "heart-outline", route: "Favorites" },
+-  { key: "address", label: "Delivery Addresses", icon: "location-outline" },
+-  { key: "payment", label: "Payment Methods", icon: "card-outline" },
+-  { key: "support", label: "Help & Support", icon: "help-circle-outline" },
++  { key: "address", label: "Delivery Addresses", icon: "location-outline", route: "Address" },
++  { key: "payment", label: "Payment Methods", icon: "card-outline", info: "Choose how to pay at checkout. Card details are not saved." },
++  { key: "support", label: "Help & Support", icon: "help-circle-outline", info: "Track an order from Order History. Payments are in demo mode." },
+ ];
+ 
+ export default function ProfileScreen({ navigation }) {
+   const { user, isAuthenticated, logout } = useAuth();
+ 
++  const { bottom } = useSafeAreaInsets();
++
+   return (
+     <SafeAreaView style={styles.safe} edges={["top"]}>
++      <ScrollView contentContainerStyle={{ paddingBottom: 120 + bottom }}>
+       <View style={styles.header}>
+         <View style={styles.avatar}>
+           <Text style={styles.avatarText}>
+@@ -36,7 +39,7 @@ export default function ProfileScreen({ navigation }) {
+           <TouchableOpacity
+             key={m.key}
+             style={styles.menuRow}
+-            onPress={() => m.route && navigation.navigate(m.route)}
++            onPress={() => m.route ? navigation.navigate(m.route) : Alert.alert(m.label, m.info)}
+           >
+             <View style={styles.menuIcon}>
+               <Ionicons name={m.icon} size={18} color={colors.primary} />
+@@ -48,11 +51,12 @@ export default function ProfileScreen({ navigation }) {
+       </View>
+ 
+       {isAuthenticated && (
+-        <TouchableOpacity style={styles.logout} onPress={logout}>
+-          <Ionicons name="log-out-outline" size={18} color={colors.primary} />
+-          <Text style={styles.logoutText}>Log Out</Text>
++        <TouchableOpacity style={styles.logout} onPress={() => logout(user?.isGuest ? "Signup" : "Login")}>
++          <Ionicons name={user?.isGuest ? "person-add-outline" : "log-out-outline"} size={18} color={colors.primary} />
++          <Text style={styles.logoutText}>{user?.isGuest ? "Sign Up" : "Log Out"}</Text>
+         </TouchableOpacity>
+       )}
++      </ScrollView>
+     </SafeAreaView>
+   );
+ }
+@@ -97,8 +101,7 @@ const styles = StyleSheet.create({
+     flexDirection: "row",
+     alignItems: "center",
+     justifyContent: "center",
+-    marginTop: "auto",
+-    marginBottom: 100,
++    marginTop: spacing.xl,
+     marginHorizontal: spacing.lg,
+     paddingVertical: spacing.md,
+     borderRadius: radius.pill,
+diff --git a/src/screens/RestaurantScreen.js b/src/screens/RestaurantScreen.js
+index 3b6d1e0..0068061 100644
+--- a/src/screens/RestaurantScreen.js
++++ b/src/screens/RestaurantScreen.js
+@@ -1,3 +1,5 @@
++import { Share } from "react-native";
++import { useFavorites } from "../context/FavoritesContext";
+ import { Ionicons } from "@expo/vector-icons";
+ import { useEffect, useMemo, useState } from "react";
+ import {
+@@ -18,7 +20,6 @@ import { useCart } from "../context/CartContext";
+ import { colors } from "../theme/colors";
+ import { radius, spacing } from "../theme/typography";
+ 
+-const TABS = ["Popular", "Burger", "Steak", "Pizza", "Appetizer"];
+ const headerImage = require("../../assets/images/restaurant/headerimage1.png");
+ 
+ export default function RestaurantScreen({ route, navigation }) {
+@@ -36,6 +37,8 @@ export default function RestaurantScreen({ route, navigation }) {
+       .finally(() => setLoading(false));
+   }, [id]);
+ 
++  const { isFavorite, toggleFavorite } = useFavorites();
++  const tabs = ["Popular", ...new Set((data?.menu || []).map((m) => m.category[0].toUpperCase() + m.category.slice(1)))];
+   const filteredMenu = useMemo(() => {
+     if (!data) return [];
+     if (activeTab === "Popular") return data.menu;
+@@ -80,10 +83,10 @@ export default function RestaurantScreen({ route, navigation }) {
+                 <Ionicons name="chevron-back" size={20} color={colors.white} />
+               </TouchableOpacity>
+               <View style={styles.coverActions}>
+-                <TouchableOpacity style={styles.roundIcon}>
+-                  <Ionicons name="heart-outline" size={18} color={colors.white} />
++                <TouchableOpacity style={styles.roundIcon} onPress={() => toggleFavorite(restaurant)}>
++                  <Ionicons name={isFavorite(restaurant.id) ? "heart" : "heart-outline"} size={18} color={colors.white} />
+                 </TouchableOpacity>
+-                <TouchableOpacity style={[styles.roundIcon, { marginLeft: 8 }]}>
++                <TouchableOpacity style={[styles.roundIcon, { marginLeft: 8 }]} onPress={() => Share.share({ message: `Order from ${restaurant.name} on Oripio` })}>
+                   <Ionicons name="share-social-outline" size={18} color={colors.white} />
+                 </TouchableOpacity>
+               </View>
+@@ -119,10 +122,6 @@ export default function RestaurantScreen({ route, navigation }) {
+                 style={{ flex: 1 }}
+                 onPress={() => setFollowing((f) => !f)}
+               />
+-              <View style={{ width: spacing.sm }} />
+-              <TouchableOpacity style={styles.chatBtn}>
+-                <Text style={styles.chatText}>Chat</Text>
+-              </TouchableOpacity>
+             </View>
+ 
+             <View style={styles.deliveryCard}>
+@@ -143,7 +142,7 @@ export default function RestaurantScreen({ route, navigation }) {
+               style={styles.tabsRow}
+               contentContainerStyle={{ paddingHorizontal: spacing.lg }}
+             >
+-              {TABS.map((tab) => (
++              {tabs.map((tab) => (
+                 <TouchableOpacity
+                   key={tab}
+                   onPress={() => setActiveTab(tab)}
+diff --git a/src/screens/SearchScreen.js b/src/screens/SearchScreen.js
+index ff68ea3..3c024dd 100644
+--- a/src/screens/SearchScreen.js
++++ b/src/screens/SearchScreen.js
+@@ -25,11 +25,12 @@ export default function SearchScreen({ route, navigation }) {
+   const [searched, setSearched] = useState(false);
+ 
+   useEffect(() => {
+-    if (route.params?.initialQuery) {
++    if (typeof route.params?.initialQuery === "string") {
++      setQuery(route.params.initialQuery);
+       runSearch(route.params.initialQuery);
+     }
+     // eslint-disable-next-line react-hooks/exhaustive-deps
+-  }, []);
++  }, [route.params]);
+ 
+   const runSearch = async (q) => {
+     setSearched(true);

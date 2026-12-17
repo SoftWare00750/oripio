@@ -1,18 +1,20 @@
 import React from "react";
 import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useFavorites } from "../context/FavoritesContext";
 import { colors } from "../theme/colors";
 import { radius, spacing } from "../theme/typography";
 
 export default function RestaurantCard({ restaurant, onPress }) {
+  const { isFavorite, toggleFavorite } = useFavorites();
   return (
     <TouchableOpacity activeOpacity={0.85} onPress={onPress} style={styles.card}>
       <Image source={{ uri: restaurant.cover }} style={styles.image} />
       <View style={styles.badge}>
         <Text style={styles.badgeText}>50% Off</Text>
       </View>
-      <TouchableOpacity style={styles.heart} hitSlop={8}>
-        <Ionicons name="heart-outline" size={18} color={colors.white} />
+      <TouchableOpacity style={styles.heart} hitSlop={8} onPress={() => toggleFavorite(restaurant)}>
+        <Ionicons name={isFavorite(restaurant.id) ? "heart" : "heart-outline"} size={18} color={colors.white} />
       </TouchableOpacity>
       <View style={styles.footer}>
         <Text numberOfLines={1} style={styles.name}>

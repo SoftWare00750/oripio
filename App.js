@@ -58,10 +58,12 @@ export default function App() {
         <AuthProvider>
           <FavoritesProvider>
             <CartProvider>
+              <View style={{ flex: 1, width: "100%", maxWidth: 640, alignSelf: "center" }}>
               <NavigationContainer>
                 <StatusBar style="dark" />
                 <RootNavigator />
               </NavigationContainer>
+              </View>
             </CartProvider>
           </FavoritesProvider>
         </AuthProvider>

@@ -1,13 +1,12 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { useCallback, useRef, useState } from "react";
-import { BackHandler, Dimensions, FlatList, Image, StyleSheet, Text, View } from "react-native";
+import { BackHandler, FlatList, Image, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "@react-navigation/native";
 import Button from "../components/Button";
 import { colors } from "../theme/colors";
 import { fonts, spacing } from "../theme/typography";
 
-const { width } = Dimensions.get("window");
 
 // Slides 1 & 3 use the exact branded artwork supplied for onboarding —
 // the headline text is already baked into the image, so no separate
@@ -36,6 +35,7 @@ const SLIDES = [
 ];
 
 export default function OnboardingScreen({ navigation }) {
+  const width = Math.min(useWindowDimensions().width, 640);
   const [index, setIndex] = useState(0);
   const listRef = useRef(null);
 
@@ -90,13 +90,8 @@ export default function OnboardingScreen({ navigation }) {
 
               <Image
                 source={item.image}
-                style={[
-                  styles.image,
-                  item.baked
-                    ? { height: undefined, aspectRatio: item.ratio, borderRadius: 0 }
-                    : null,
-                ]}
-                resizeMode={item.baked ? "contain" : "cover"}
+                style={styles.image}
+                resizeMode="contain"
               />
 
               <View style={styles.actions}>
@@ -143,7 +138,7 @@ const styles = StyleSheet.create({
   },
   image: {
     width: "100%",
-    height: 280,
+    flex: 1,
     borderRadius: 24,
     marginTop: spacing.xl,
   },

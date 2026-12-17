@@ -6,6 +6,7 @@ import { colors } from "../theme/colors";
 import { spacing } from "../theme/typography";
 import { useFavorites } from "../context/FavoritesContext";
 import { useCart } from "../context/CartContext";
+import RestaurantCard from "../components/RestaurantCard";
 import FoodCard from "../components/FoodCard";
 
 export default function FavoritesScreen({ navigation }) {
@@ -16,12 +17,17 @@ export default function FavoritesScreen({ navigation }) {
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <Text style={styles.title}>Favorites</Text>
       <FlatList
-        data={favorites}
+        data={favorites.filter((i) => i.price != null)}
+        ListHeaderComponent={favorites.filter((i) => i.price == null).map((r) => (
+          <View key={r.id} style={{ marginBottom: spacing.md }}>
+            <RestaurantCard restaurant={r} onPress={() => navigation.navigate("Restaurant", { id: r.id })} />
+          </View>
+        ))}
         keyExtractor={(i) => i.id}
         numColumns={2}
         contentContainerStyle={styles.grid}
         columnWrapperStyle={{ justifyContent: "space-between" }}
-        ListEmptyComponent={
+        ListEmptyComponent={favorites.length ? null :
           <View style={styles.emptyWrap}>
             <Ionicons name="heart-outline" size={44} color={colors.border} />
             <Text style={styles.emptyText}>

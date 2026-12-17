@@ -18,6 +18,8 @@ import TrackingScreen from "../screens/TrackingScreen";
 import OrderConfirmationScreen from "../screens/OrderConfirmationScreen";
 import OrdersHistoryScreen from "../screens/OrdersHistoryScreen";
 
+import AddressScreen from "../screens/AddressScreen";
+
 const Stack = createNativeStackNavigator();
 
 function AuthStack({ initialRouteName }) {
@@ -35,6 +37,7 @@ function AppStack() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { paddingBottom: bottom } }}>
       <Stack.Screen name="MainTabs" component={MainTabNavigator} options={{ contentStyle: { paddingBottom: 0 } }} />
+      <Stack.Screen name="Address" component={AddressScreen} />
       <Stack.Screen name="Category" component={CategoryScreen} />
       <Stack.Screen name="Restaurant" component={RestaurantScreen} />
       <Stack.Screen name="ProductDetail" component={ProductDetailScreen} />
@@ -64,6 +67,6 @@ export default function RootNavigator() {
   return isAuthenticated ? (
     <AppStack />
   ) : (
-    <AuthStack initialRouteName={skipOnboarding ? "Login" : "Onboarding"} />
+    <AuthStack initialRouteName={skipOnboarding || "Onboarding"} />
   );
 }

@@ -1,15 +1,20 @@
 import React from "react";
 import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useFavorites } from "../context/FavoritesContext";
 import { colors } from "../theme/colors";
 import { radius, spacing } from "../theme/typography";
 import StarRating from "./StarRating";
 
 export default function FoodCard({ item, onPress, onAdd, style }) {
+  const { isFavorite, toggleFavorite } = useFavorites();
   return (
     <TouchableOpacity activeOpacity={0.85} onPress={onPress} style={[styles.card, style]}>
       <View style={styles.imageWrap}>
         <Image source={{ uri: item.image }} style={styles.image} />
+        <TouchableOpacity style={{ position: "absolute", top: 8, left: 8 }} onPress={() => toggleFavorite(item)} hitSlop={8}>
+          <Ionicons name={isFavorite(item.id) ? "heart" : "heart-outline"} size={18} color={colors.white} />
+        </TouchableOpacity>
         <TouchableOpacity style={styles.addBtn} onPress={onAdd} hitSlop={8}>
           <Ionicons name="add" size={16} color={colors.white} />
         </TouchableOpacity>
